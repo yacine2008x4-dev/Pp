@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<title>لعبة احفظ الترتيب</title>
+<style>
+body{
+  margin:0;
+  font-family:Tahoma, Arial;
+  background:#0f172a;
+  color:white;
+  text-align:center;
+}
+.screen{display:none;padding:20px}
+.active{display:block}
+
+input,button{
+  padding:10px 14px;
+  margin:8px;
+  border:none;
+  border-radius:10px;
+  font-size:16px;
+}
+button{
+  background:#22c55e;
+  cursor:pointer;
+}
+
+#grid{
+  display:grid;
+  grid-template-columns:repeat(2,100px);
+  grid-gap:15px;
+  justify-content:center;
+  margin-top:30px;
+}
+
+.square{
+  width:100px;
+  height:100px;
+  background:#475569;
+  border-radius:15px;
+  cursor:pointer;
+  transition:transform 0.2s, background 0.2s;
+}
+
+.square.active{
+  background:#22c55e;
+  transform:scale(1.1);
+}
+
+.leaderboard{
+  max-width:400px;
+  margin:auto;
+  text-align:right;
+}
+</style>
+</head>
+<body>
+
+<!-- شاشة البداية -->
+<div id="start" class="screen active">
+  <h1>🎮 لعبة احفظ الترتيب</h1>
+  <input id="username" placeholder="اكتب اسمك">
+  <br>
+  <button onclick="startGame()">ابدأ اللعب</button>
+</div>
+
+<!-- شاشة اللعب -->
+<div id="game" class="screen">
+  <h2 id="playerInfo"></h2>
+  <p>نقاطك: <span id="score">0</span> | كومبو: <span id="combo">0</span></p>
+  <div id="grid"></div>
+</div>
+
+<!-- شاشة النهاية -->
+<div id="end" class="screen">
+  <h2>❌ خسرت</h2>
+  <p>نقاطك: <span id="finalScore"></span></p>
+  <h3>🏆 الترتيب</h3>
+  <div id="leaderboard" class="leaderboard"></div>
+  <button onclick="location.reload()">إعادة اللعب</button>
+</div>
+
+<script>
+let username="";
+let score=0;
+let combo=0;
+let level=1;
+let sequence=[];
+let playerSequence=[];
+let canClick=false;
+let gridSize=2; // البداية 2x2
+
+/* بدء اللعبة */
+function startGame(){
+  username=document.getElementById("username").value || "لاعب";
+  document.getElementById("start").classList.remove("active");
+  document.getElementById("game").classList.add("active");
+  document.getElementById("playerInfo").innerText="👤 اللاعب: "+username;
+  score=0; combo=0; level=1; gridSize=2;
+  newLevel();
+}
+
+/* إنشاء الشبكة */
+function createGrid(){
+  const grid=document.getElementById("grid");
+  grid.innerHTML="";
+  grid.style.gridTemplateColumns=`repeat(${gridSize},100px)`;
+  for(let i=0;i<gridSize*gridSize;i++){
+    const sq=document.createElement("div");
+    sq.className="square";
+    sq.dataset.index=i;
+    sq.onclick=()=>squareClick(i,sq);
+    grid.appendChild(sq);
+  }
+}
+
+/* بدء مستوى جديد */
+function newLevel(){
+  canClick=false;
+  playerSequence=[];
+  sequence=[];
+  createGrid();
+  // توليد تسلسل عشوائي
+  const total=gridSize*gridSize;
+  for(let i=0;i<level;i++){
+    sequence.push(Math.floor(Math.random()*total));
+  }
+  showSequence();
+}
+
+/* إظهار التسلسل */
+function showSequence(){
+  let i=0;
+  const interval=setInterval(()=>{
+    const squares=document.querySelectorAll(".square");
+    squares.forEach(sq=>sq.classList.remove("active"));
+    squares[sequence[i]].classList.add("active");
+    i++;
+    if(i>=sequence.length){
+      clearInterval(interval);
+      setTimeout(()=>{document.querySelectorAll(".square").forEach(sq=>sq.classList.remove("active"));
+      canClick=true;
+      },500);
+    }
+  },600);
+}
+
+/* ضغط اللاعب على مربع */
+function squareClick(index,sq){
+  if(!canClick) return;
+  sq.classList.add("active");
+  setTimeout(()=>sq.classList.remove("active"),300);
+  playerSequence.push(index);
+
+  const step=playerSequence.length-1;
+  if(playerSequence[step]!==sequence[step]){
+    endGame();
+    return;
+  }
+
+  if(playerSequence.length===sequence.length){
+    score+=level;
+    combo++;
+    if(combo>=3)score++; // بونص كومبو
+    level++;
+    if(level>gridSize*gridSize)gridSize++; // زيادة حجم الشبكة
+    document.getElementById("score").innerText=score;
+    document.getElementById("combo").innerText=combo;
+    setTimeout(newLevel,600);
+  }
+}
+
+/* نهاية اللعبة */
+function endGame(){
+  document.getElementById("game").classList.remove("active");
+  document.getElementById("end").classList.add("active");
+  document.getElementById("finalScore").innerText=score;
+}
+</script>
+
+</body>
+</html>
